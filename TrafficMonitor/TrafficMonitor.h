@@ -22,6 +22,7 @@
 #include "StrTable.h"
 #include "PluginUpdateHelper.h"
 #include "PluginInterface.h"
+#include "PdhHardwareQuery/GpuReadings.h"
 
 struct PerformanceSnapshot
 {
@@ -34,6 +35,7 @@ struct PerformanceSnapshot
     int used_memory{};
     int total_memory{};
     int gpu_usage{ -1 };
+    gpu::Readings gpus;
     int disk_usage{ -1 };
 };
 
@@ -48,7 +50,8 @@ public:
     void EnforceTaskbarOnlyMode();
     bool IsAutoStartEnabled() const { return m_auto_start_enabled; }
     bool SetAutoStartEnabled(bool enabled);
-    void PublishPerformanceSnapshot();
+    bool SetGpuSelection(const gpu::Selection& selection);
+    void PublishPerformanceSnapshot(gpu::Readings cards);
     PerformanceSnapshot GetPerformanceSnapshot() const;
 
     //各种路径
@@ -193,6 +196,7 @@ public:
 
 private:
     bool m_auto_start_enabled{ true };
+    gpu::Selection m_gpu_selection;
     mutable CCriticalSection m_performance_snapshot_critical;
     PerformanceSnapshot m_performance_snapshot;
     //int m_no_multistart_warning_time{};       //用于设置在开机后多长时间内不弹出“已经有一个程序正在运行”的警告提示

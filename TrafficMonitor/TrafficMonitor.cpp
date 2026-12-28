@@ -147,9 +147,24 @@ void CTrafficMonitorApp::EnforceTaskbarOnlyMode()
     m_taksbar_transparent_color_enable = true;
 }
 
-void CTrafficMonitorApp::PublishPerformanceSnapshot()
+bool CTrafficMonitorApp::SetGpuSelection(const gpu::Selection& selection)
+{
+    CRegKey key;
+    const std::wstring value = selection[0] + L"|" + selection[1];
+    if (key.Create(HKEY_CURRENT_USER, L"Software\\PerformanceMonitor") != ERROR_SUCCESS ||
+        key.SetStringValue(L"GpuPair", value.c_str()) != ERROR_SUCCESS)
+        return false;
+
+    CSingleLock lock(&m_performance_snapshot_critical, TRUE);
+    m_gpu_selection = selection;
+    return true;
+}
+
+void CTrafficMonitorApp::PublishPerformanceSnapshot(gpu::Readings cards)
 {
     CSingleLock lock(&m_performance_snapshot_critical, TRUE);
+    gpu::SelectForDisplay(cards, m_gpu_selection);
+    m_performance_snapshot.gpus = std::move(cards);
     ++m_performance_snapshot.sequence;
     m_performance_snapshot.sampled_at_ms = CCommon::GetCurrentTimeSinceEpochMilliseconds();
     m_performance_snapshot.in_speed = m_in_speed;
@@ -595,7 +610,18 @@ void CTrafficMonitorApp::LoadGlobalConfig()
     LSTATUS auto_start_status = ERROR_FILE_NOT_FOUND;
     bool legacy_auto_start_loaded{ false };
     if (settings_key.Open(HKEY_CURRENT_USER, L"Software\\PerformanceMonitor") == ERROR_SUCCESS)
+    {
         auto_start_status = settings_key.QueryDWORDValue(L"AutoStartEnabled", auto_start_enabled);
+        wchar_t pair[128]{};
+        ULONG length = _countof(pair);
+        if (settings_key.QueryStringValue(L"GpuPair", pair, &length) == ERROR_SUCCESS)
+        {
+            const std::wstring value(pair);
+            const auto separator = value.find(L'|');
+            if (separator != std::wstring::npos)
+                m_gpu_selection = { value.substr(0, separator), value.substr(separator + 1) };
+        }
+    }
     if (auto_start_status != ERROR_SUCCESS)
     {
         settings_key.Close();

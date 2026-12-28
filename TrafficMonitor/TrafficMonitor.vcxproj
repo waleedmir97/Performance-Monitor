@@ -824,6 +824,7 @@
     <ClInclude Include="PdhHardwareQuery\CPUUsage.h" />
     <ClInclude Include="PdhHardwareQuery\CpuFreq.h" />
     <ClInclude Include="PdhHardwareQuery\GpuUsage.h" />
+    <ClInclude Include="PdhHardwareQuery\GpuReadings.h" />
     <ClInclude Include="PdhHardwareQuery\DiskUsage.h" />
     <ClInclude Include="PdhHardwareQuery\PdhQuery.h" />
     <ClInclude Include="PictureStatic.h" />
@@ -854,6 +855,7 @@
     <ClInclude Include="TaskBarDlgDrawCommon.h" />
     <ClInclude Include="TaskbarHelper.h" />
     <ClInclude Include="TaskbarItemOrderHelper.h" />
+    <ClInclude Include="StackedLayout.h" />
     <ClInclude Include="TaskBarSettingsDlg.h" />
     <ClInclude Include="Test.h" />
     <ClInclude Include="TinyXml2Helper.h" />

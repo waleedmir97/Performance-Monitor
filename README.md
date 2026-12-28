@@ -2,44 +2,37 @@
 
 A focused Windows 11 taskbar fork of
 [TrafficMonitor V1.86](https://github.com/zhongyang219/TrafficMonitor/tree/V1.86).
-It displays exactly five live measurements:
+It displays upload and download speeds, CPU, RAM, disk activity and GPU usage.
+With two hardware GPUs, both readings fit in the original two-row taskbar
+area at the original 9-point Segoe UI font size. For example:
 
-- Upload speed
-- Download speed
-- CPU usage
-- RAM usage
-- GPU usage
+```text
+↑: 18.7 KB/s   CPU: 27%   Intel:  8%   DISK
+↓: 22.0 KB/s   RAM: 63%   RTX:   38%     1%
+```
+
+One GPU keeps the original six-reading layout. With three or more, use
+Settings to choose the two rows. GPU labels come from Windows adapter
+names and vendor IDs. Duplicate or unfamiliar labels use numbered slots.
+Settings shows the full adapter names. Missing readings display as `--%`.
 
 The widget uses a fixed two-row text layout in the taskbar. It has no floating
 main window, no notification-area icon, no graph, and no traffic-history
 recording or export.
 
-## Current release
+## Taskbar placement
 
-`v1.4.0` is the current x64 build. On Windows 11 it tries to sit immediately
+On Windows 11 the widget tries to sit immediately
 to the right of the Windows Weather/Widgets control. If that control is hidden,
 unavailable, or leaves insufficient room, the app uses TrafficMonitor's
 existing non-overlapping taskbar fallback. The widget follows the taskbar
 through full-screen transitions and debounces temporary Weather lookup failures
 so shell activity cannot make it jump or disappear.
 
-Download the current ZIP from
-[GitHub Releases](https://github.com/waleedmir97/Performance-Monitor/releases/latest).
-Its SHA-256 is:
-
-```text
-8C43585ADDD3AACF1CC9A2229CE7C36C73110998A335A5B7243C8875189A842A
-```
-
-The executable inside has SHA-256:
-
-```text
-BD653D5F5653D18F019B26B6E53B03E0932B8290DACAB83E959766D06EAEAD3C
-```
-
 ## Install and use
 
-1. Download and extract the latest release ZIP to a permanent folder.
+1. Extract a [published release](https://github.com/waleedmir97/Performance-Monitor/releases)
+   to a permanent folder, or build the current source below.
 2. Run `PerformanceMonitor.exe`.
 3. Launch the same executable again whenever you need the compact control
    window.
@@ -61,20 +54,26 @@ resource over synchronization with another application's display refresh:
 
 - CPU is total processor busy time.
 - RAM is used physical memory as a percentage of usable physical memory.
-- GPU is the busiest physical GPU engine after process instances are grouped.
+- Disk is aggregate active time across physical disks.
+- Each GPU shows its busiest engine. A single Windows GPU Engine query
+  groups process counters by adapter LUID, physical node and engine number.
+  DXGI supplies hardware names and stable ordering independent of activity.
+  Software renderers are excluded.
 - Upload and download use 64-bit counters from the active default-route
   interface.
 
 ## Privacy and persistence
 
-Network, CPU, RAM, and GPU readings are sampled for the live display only. The
+Network, CPU, RAM, disk and GPU readings are sampled for the live display only. The
 custom runtime path does not load, update, save, or back up traffic-history
 data, and it does not export CSV files.
 
-The only custom persistent preference is the per-user automatic-start choice:
+Per-user preferences are stored here. The optional GPU pair is written only
+when you change the two rows on a PC with more than two GPUs.
 
 ```text
 HKEY_CURRENT_USER\Software\PerformanceMonitor\AutoStartEnabled
+HKEY_CURRENT_USER\Software\PerformanceMonitor\GpuPair
 ```
 
 ## Build
@@ -100,17 +99,24 @@ The executable is written to:
 Bin\x64\Release (lite)\PerformanceMonitor.exe
 ```
 
-## Version history
+To run the GPU aggregation and layout tests from an x64 VS Developer shell:
 
-Five compiled builds are preserved as releases:
+```powershell
+cl /nologo /std:c++20 /EHsc /W4 /WX /O2 /MT /utf-8 tests\StackedGpuTests.cpp user32.lib gdi32.lib
+.\StackedGpuTests.exe
+```
+
+## Version history
 
 - `v1.0.0`: fixed taskbar-only, text-only four-readout build
 - `v1.1.0`: compact settings, default automatic startup, and widget recovery
 - `v1.2.0`: Windows 11 Weather/Widgets anchoring with a compatibility fallback
 - `v1.3.0`: stable taskbar attachment, full-screen behavior, and anchor recovery
 - `v1.4.0`: Performance Monitor identity, RAM, and higher-fidelity live metrics
+- `v1.4.14`: taskbar shell isolation and disk activity
+- `v1.5.0`: automatic GPU detection and stacked, independent GPU readings
 
-See [RELEASES.md](RELEASES.md) for dates and verified hashes.
+See [RELEASES.md](RELEASES.md) for historical release dates and hashes.
 
 The exact intermediate source snapshots for `v1.0.0` and `v1.1.0` were not
 retained when those binaries were built. Their original ZIPs are preserved
