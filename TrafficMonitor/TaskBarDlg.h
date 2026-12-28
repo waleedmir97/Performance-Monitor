@@ -178,6 +178,7 @@ protected:
     //  vertical: 如果为true，则标签和数值上下显示
     void DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect rect, int label_width, bool vertical = false);
     CString GetSnapshotValueText(DisplayItem type) const;
+    void DrawStackedReadings(IDrawCommon& draw);
     void UpdateAccessibleWindowTitle();
 
     //绘制任务栏窗口中的一个插件项目

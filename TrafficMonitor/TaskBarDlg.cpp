@@ -11,6 +11,7 @@
 #include "Nullable.hpp"
 #include "DrawCommonFactory.h"
 #include "TaskbarHelper.h"
+#include "StackedLayout.h"
 
 namespace
 {
@@ -213,6 +214,12 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
 #endif
               }}});
     IDrawCommon& draw = *draw_common_interface;
+    if (m_readout_snapshot.gpus.size() >= 2 && IsTasksbarOnTopOrBottom() &&
+        !theApp.m_taskbar_data.horizontal_arrange)
+    {
+        DrawStackedReadings(draw);
+        return;
+    }
     // 计算各部分的位置
     int index = 0;
     CRect item_rect{};
@@ -296,6 +303,66 @@ void CTaskBarDlg::ShowInfo(CDC* pDC)
         p_dxgi_analysis->EndCapture();
     }
 #endif
+}
+
+void CTaskBarDlg::DrawStackedReadings(IDrawCommon& draw)
+{
+    using Align = IDrawCommon::Alignment;
+    const auto& data = m_readout_snapshot;
+    const auto width = [&](LPCWSTR text) { return draw.GetTextWidth(text); };
+    const auto layout = stacked::Fit(m_window_width, data.gpus, width);
+    const int split = m_window_height - TASKBAR_WND_HEIGHT / 2;
+    const auto percent = [](int usage) {
+        CString text;
+        if (usage < 0)
+            text = L"--%";
+        else
+            text.Format(L"%d%%", usage);
+        return text;
+    };
+    const auto drawCell = [&](DisplayItem type, stacked::Column column, int row,
+                              CString label, CString value) {
+        const auto& colors = theApp.m_taskbar_data.text_colors[type];
+        CRect rect(column.x, row ? split : 0, column.x + column.width,
+                   row ? m_window_height : split - 1);
+        auto [item, inserted] = m_item_rects.emplace(type, rect);
+        if (!inserted)
+            item->second.UnionRect(item->second, rect);
+        if (label.IsEmpty() || value.IsEmpty())
+        {
+            draw.DrawWindowText(rect, label.IsEmpty() ? value : label, colors.value, Align::CENTER);
+            return;
+        }
+        int labelWidth = width(label);
+        if (type == TDI_UP || type == TDI_DOWN)
+        {
+            // Keep the rate and unit even when a fast transfer needs another digit.
+            if (labelWidth + width(value) + DPI(1) > column.width)
+                value.Remove(L' ');
+            if (labelWidth + width(value) + DPI(1) > column.width)
+            {
+                label.Remove(L':');
+                labelWidth = width(label);
+            }
+            if (labelWidth + width(value) > column.width)
+            {
+                const auto speed = type == TDI_UP ? data.out_speed : data.in_speed;
+                value = stacked::CompactRate(speed).c_str();
+            }
+        }
+        CRect left(rect), right(rect);
+        left.right = right.left = rect.left + labelWidth;
+        draw.DrawWindowText(left, label, colors.label, Align::LEFT);
+        draw.DrawWindowText(right, value, colors.value, Align::RIGHT);
+    };
+    drawCell(TDI_UP, layout.network, 0, L"\x2191:", GetSnapshotValueText(TDI_UP));
+    drawCell(TDI_DOWN, layout.network, 1, L"\x2193:", GetSnapshotValueText(TDI_DOWN));
+    drawCell(TDI_CPU, layout.system, 0, L"CPU:", percent(data.cpu_usage));
+    drawCell(TDI_MEMORY, layout.system, 1, L"RAM:", percent(data.memory_usage));
+    for (int row = 0; row < 2; ++row)
+        drawCell(TDI_GPU_USAGE, layout.graphics, row, layout.labels[row].c_str(), percent(data.gpus[row].percent));
+    drawCell(TDI_HDD_USAGE, layout.disk, 0, L"DISK", L"");
+    drawCell(TDI_HDD_USAGE, layout.disk, 1, L"", percent(data.disk_usage));
 }
 
 void CTaskBarDlg::DrawDisplayItem(IDrawCommon& drawer, DisplayItem type, CRect rect, int label_width, bool vertical)
@@ -463,6 +530,12 @@ void CTaskBarDlg::UpdateAccessibleWindowTitle()
         m_readout_snapshot.memory_usage,
         m_readout_snapshot.gpu_usage,
         m_readout_snapshot.disk_usage);
+    const auto& cards = m_readout_snapshot.gpus;
+    for (size_t i = 0; i < cards.size() && i < 2; ++i)
+    {
+        const auto number = static_cast<unsigned>(i + 1);
+        title.AppendFormat(L"|gpu%u_pct=%d|gpu%u_name=%s", number, cards[i].percent, number, cards[i].name.c_str());
+    }
     SetWindowText(title);
     m_last_title_sequence = m_readout_snapshot.sequence;
 }
@@ -1479,7 +1552,7 @@ void CTaskBarDlg::OnPaint()
 
 void CTaskBarDlg::AddHisToList(CommonDisplayItem item_type, int current_usage_percent)
 {
-    // The fixed six-readout profile never retains graph or history samples.
+    // The taskbar never retains graph or history samples.
     (void)item_type;
     (void)current_usage_percent;
 }

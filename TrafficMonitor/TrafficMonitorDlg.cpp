@@ -1156,12 +1156,12 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
     }
 #endif
 
+    gpu::Readings cards;
 #ifdef WITHOUT_TEMPERATURE
     // The taskbar-only build samples only values that it displays. Disk load
     // is the aggregate active-time percentage across all physical disks.
     theApp.m_cpu_usage = m_cpu_usage_helper.GetCpuUsage();
-    if (!m_gpu_usage_helper.GetGpuUsage(theApp.m_gpu_usage))
-        theApp.m_gpu_usage = -1;
+    theApp.m_gpu_usage = m_gpu_usage_helper.Sample(cards);
     m_get_disk_usage_by_pdh =
         m_disk_usage_helper.GetDiskUsage(L"_Total", theApp.m_hdd_usage);
     if (!m_get_disk_usage_by_pdh)
@@ -1184,10 +1184,8 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
 
     if (!theApp.m_general_data.IsHardwareEnable(HI_GPU))
     {
-        if (m_gpu_usage_helper.GetGpuUsage(theApp.m_gpu_usage))
-            gpu_usage_acquired = true;
-        else
-            theApp.m_gpu_usage = -1;
+        theApp.m_gpu_usage = m_gpu_usage_helper.Sample(cards);
+        gpu_usage_acquired = theApp.m_gpu_usage >= 0;
     }
 
     if (!theApp.m_general_data.IsHardwareEnable(HI_HDD))
@@ -1353,7 +1351,7 @@ void CTrafficMonitorDlg::DoMonitorAcquisition()
     }
 #endif
 
-    theApp.PublishPerformanceSnapshot();
+    theApp.PublishPerformanceSnapshot(std::move(cards));
     m_monitor_time_cnt++;
 
     //发送监控信息更新消息

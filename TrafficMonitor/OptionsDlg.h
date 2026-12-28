@@ -1,5 +1,6 @@
 ﻿#pragma once
 #include "BaseDialog.h"
+#include "PdhHardwareQuery/GpuReadings.h"
 
 #define OPTION_DLG_NAME _T("OptionsDlg")
 
@@ -16,6 +17,7 @@ public:
 #endif
 
 protected:
+    gpu::Readings m_cards;
     virtual CString GetDialogName() const override;
     virtual void DoDataExchange(CDataExchange* pDX);
 

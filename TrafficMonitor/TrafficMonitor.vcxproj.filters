@@ -274,6 +274,9 @@
     <ClInclude Include="TaskBarDlg.h">
       <Filter>源文件和头文件\TaskBarDlg</Filter>
     </ClInclude>
+    <ClInclude Include="StackedLayout.h">
+      <Filter>源文件和头文件\TaskBarDlg</Filter>
+    </ClInclude>
     <ClInclude Include="TrafficMonitor.h">
       <Filter>源文件和头文件\TrafficMonitor</Filter>
     </ClInclude>
@@ -554,6 +557,9 @@
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClInclude>
     <ClInclude Include="PdhHardwareQuery\GpuUsage.h">
+      <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
+    </ClInclude>
+    <ClInclude Include="PdhHardwareQuery\GpuReadings.h">
       <Filter>源文件和头文件\公共的类\PdhHardwareQuery</Filter>
     </ClInclude>
     <ClInclude Include="PdhHardwareQuery\PdhQuery.h">
